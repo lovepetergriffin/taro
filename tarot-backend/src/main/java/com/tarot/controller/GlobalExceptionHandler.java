@@ -8,7 +8,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    
+
+    /** 参数不合法属于调用方输入问题，直接把原因回显，便于前端提示 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Map<String, Object> handleIllegalArgument(IllegalArgumentException e) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", false);
+        response.put("message", e.getMessage() == null ? "请求参数有误" : e.getMessage());
+        return response;
+    }
+
     @ExceptionHandler(Exception.class)
     public Map<String, Object> handleException(Exception e) {
         Map<String, Object> response = new HashMap<>();

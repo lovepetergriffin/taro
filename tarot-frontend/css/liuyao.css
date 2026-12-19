@@ -1,0 +1,349 @@
+/* 六爻页样式：起卦面板 + 装卦排盘表 */
+
+.method-desc {
+    font-size: 0.78rem;
+    color: #999;
+    margin-top: 10px;
+    line-height: 1.8;
+}
+
+.extra-panel {
+    padding: 16px 18px;
+    background: #f8f9fc;
+    border-radius: 16px;
+    margin-bottom: 22px;
+}
+
+/* ---------- 数字起卦 ---------- */
+
+.number-inputs {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.number-field {
+    flex: 1;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.number-field input {
+    padding: 10px 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 1rem;
+    background: #fff;
+}
+
+.number-field input:focus {
+    outline: none;
+    border-color: #764ba2;
+    box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.1);
+}
+
+/* ---------- 手动指定六爻 ---------- */
+
+.manual-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.manual-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #eee;
+}
+
+.manual-pos {
+    width: 44px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    color: #764ba2;
+}
+
+.manual-choice {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.85rem;
+    color: #555;
+    cursor: pointer;
+}
+
+.manual-moving {
+    color: #e17055;
+}
+
+/* ---------- 排盘信息条 ---------- */
+
+.liuyao-meta {
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f5f7fa, #e9ecef);
+}
+
+.meta-line {
+    font-size: 0.85rem;
+    color: #555;
+}
+
+.meta-line + .meta-line {
+    margin-top: 8px;
+}
+
+.meta-tag {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    font-size: 0.72rem;
+}
+
+.meta-time {
+    color: #999;
+    font-size: 0.78rem;
+}
+
+.meta-ganzhi b {
+    color: #764ba2;
+}
+
+.meta-sep {
+    color: #ccc;
+    margin: 0 5px;
+}
+
+/* ---------- 卦象 ---------- */
+
+.hexagram-panel {
+    padding: 18px;
+    margin-bottom: 20px;
+    background: #fff;
+    border: 2px solid #eee;
+    border-radius: 20px;
+}
+
+.hexagram-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.hex-name-block {
+    text-align: center;
+    min-width: 130px;
+}
+
+.hex-role {
+    display: block;
+    font-size: 0.7rem;
+    color: #999;
+    margin-bottom: 4px;
+}
+
+.hex-name {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: bold;
+    color: #2d3436;
+    letter-spacing: 2px;
+}
+
+.hex-sub {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: #888;
+    line-height: 1.8;
+}
+
+.hex-brief {
+    color: #764ba2;
+}
+
+.hex-arrow {
+    font-size: 1.4rem;
+    color: #bbb;
+}
+
+/* 排盘表：六神 / 六亲 / 纳甲 / 世应 / 本卦 / 动 / 变卦 / 变爻六亲 */
+.hex-table {
+    display: flex;
+    flex-direction: column;
+}
+
+.hex-row {
+    display: grid;
+    grid-template-columns: 52px 54px 80px 46px 84px 32px 84px 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 8px;
+    border-bottom: 1px dashed #eee;
+    font-size: 0.85rem;
+    color: #444;
+}
+
+.hex-row:last-child {
+    border-bottom: none;
+}
+
+.hex-header {
+    color: #999;
+    font-size: 0.72rem;
+    border-bottom: 1px solid #eee;
+}
+
+.hex-row.is-moving {
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(243, 156, 18, 0.12), rgba(243, 156, 18, 0.02));
+}
+
+.hex-cell {
+    text-align: center;
+}
+
+.hex-god {
+    color: #8e44ad;
+}
+
+.hex-najia {
+    color: #0984e3;
+}
+
+.hex-relative {
+    font-weight: bold;
+}
+
+.hex-mark {
+    color: #e17055;
+    font-weight: bold;
+}
+
+.hex-changed-info {
+    text-align: left;
+    font-size: 0.78rem;
+    color: #00b894;
+}
+
+.shijing {
+    color: #d63031;
+}
+
+/* 爻象：阳爻一整条，阴爻中间断开 */
+i.yao {
+    display: block;
+    width: 64px;
+    height: 9px;
+    margin: 0 auto;
+    border-radius: 3px;
+}
+
+i.yao.yang {
+    background: #333;
+}
+
+i.yao.yin {
+    position: relative;
+    background: transparent;
+}
+
+i.yao.yin::before,
+i.yao.yin::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 42%;
+    background: #333;
+    border-radius: 3px;
+}
+
+i.yao.yin::before {
+    left: 0;
+}
+
+i.yao.yin::after {
+    right: 0;
+}
+
+/* ---------- 用神与说明 ---------- */
+
+.yongshen-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    border: 1px solid #f0d8b0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff9ec, #fff4e0);
+}
+
+.yongshen-label {
+    font-size: 0.72rem;
+    font-weight: bold;
+    color: #b85c00;
+}
+
+.yongshen-value {
+    font-size: 1.05rem;
+    font-weight: bold;
+    color: #d35400;
+}
+
+.yongshen-reason {
+    font-size: 0.8rem;
+    color: #a05a00;
+}
+
+.calc-note {
+    margin-bottom: 18px;
+    font-size: 0.72rem;
+    color: #aaa;
+    line-height: 1.9;
+}
+
+/* ---------- 手机端 ---------- */
+
+@media (max-width: 720px) {
+    .hex-table {
+        overflow-x: auto;
+    }
+
+    .hex-row {
+        min-width: 540px;
+    }
+
+    .hexagram-head {
+        gap: 10px;
+    }
+
+    .hex-name {
+        font-size: 1.15rem;
+    }
+
+    .manual-row {
+        gap: 10px;
+        padding: 8px 10px;
+    }
+}

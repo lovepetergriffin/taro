@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>玄学占卜 | 塔罗 & 六爻</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+    <div class="container home-container">
+        <header>
+            <h1>🔮 玄学占卜 ☯</h1>
+            <p class="subtitle">倾听内心的声音，探寻命运的指引</p>
+        </header>
+
+        <p class="home-hint">选择一种占卜方式，AI 会结合卦象与你的问题给出解读</p>
+
+        <div class="entry-grid">
+            <a class="entry-card entry-tarot" href="tarot.html">
+                <div class="entry-icon">🔮</div>
+                <h2>塔罗牌占卜</h2>
+                <p class="entry-desc">
+                    全 78 张韦特塔罗，支持大/小阿卡那与全部牌库，
+                    可选单牌、三牌阵、十字阵、凯尔特十字等牌阵。
+                </p>
+                <div class="entry-meta">
+                    <span class="entry-badge badge-ready">已上线</span>
+                    <span class="entry-tags">牌阵 · 正逆位 · AI 解读</span>
+                </div>
+                <span class="entry-action">进入占卜 →</span>
+            </a>
+
+            <a class="entry-card entry-liuyao" href="liuyao.html">
+                <div class="entry-icon">☯</div>
+                <h2>六爻占卜</h2>
+                <p class="entry-desc">
+                    铜钱摇卦、数字起卦或手动指定六爻，自动纳甲装卦：
+                    六亲、六神、世应、动爻变卦与月建日辰一并排出。
+                </p>
+                <div class="entry-meta">
+                    <span class="entry-badge badge-beta">新功能 Beta</span>
+                    <span class="entry-tags">纳甲 · 装卦 · 动变</span>
+                </div>
+                <span class="entry-action">进入占卜 →</span>
+            </a>
+        </div>
+
+        <div class="home-note">
+            <div class="home-note-title">ℹ️ 关于 AI 解读</div>
+            <ul>
+                <li>两种占卜都由 <strong>DeepSeek</strong> 生成解读：排盘与抽牌在后端完成，AI 只负责解读文字。</li>
+                <li>不填 Key 也能用，走后端免费通道，每个 IP <strong>每天 5 次</strong>（塔罗与六爻共用额度）。</li>
+                <li>填写自己的 DeepSeek API Key 则<strong>不限次数</strong>；Key 只保存在你自己的浏览器本地，不会上传到服务器。</li>
+                <li>占卜结果仅供参考，请理性看待。</li>
+            </ul>
+        </div>
+
+        <div class="sponsor-section" data-sponsor
+             style="text-align: center; margin-top: 25px; padding: 15px 20px; background: linear-gradient(135deg, #fef5e7, #f9f0e6); border-radius: 20px; border: 1px solid #f0d8b0;"></div>
+    </div>
+
+    <script src="js/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+/* 首页样式：两个占卜入口 + 说明 */
+
+.home-container {
+    max-width: 1000px;
+}
+
+.home-hint {
+    text-align: center;
+    color: #666;
+    margin: -12px 0 26px;
+    font-size: 0.95rem;
+}
+
+.entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 22px;
+}
+
+.entry-card {
+    display: flex;
+    flex-direction: column;
+    padding: 26px 24px 20px;
+    border: 2px solid #ececf3;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
+}
+
+.entry-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.14);
+}
+
+.entry-tarot:hover {
+    border-color: #764ba2;
+    background: linear-gradient(135deg, #faf8ff, #f3eeff);
+}
+
+.entry-liuyao:hover {
+    border-color: #00b894;
+    background: linear-gradient(135deg, #f2fbf8, #eef6ff);
+}
+
+.entry-icon {
+    font-size: 44px;
+    line-height: 1;
+    margin-bottom: 14px;
+}
+
+.entry-card h2 {
+    font-size: 1.45rem;
+    margin-bottom: 10px;
+    color: #2d3436;
+    letter-spacing: 1px;
+}
+
+.entry-tarot h2 {
+    color: #6b3fa0;
+}
+
+.entry-liuyao h2 {
+    color: #0b8a6b;
+}
+
+.entry-desc {
+    flex: 1;
+    margin-bottom: 16px;
+    color: #666;
+    font-size: 0.9rem;
+    line-height: 1.75;
+}
+
+.entry-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.entry-badge {
+    font-size: 0.72rem;
+    font-weight: bold;
+    padding: 3px 11px;
+    border-radius: 20px;
+}
+
+.badge-ready {
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    color: #fff;
+}
+
+.badge-beta {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    color: #fff;
+}
+
+.entry-tags {
+    font-size: 0.72rem;
+    color: #999;
+}
+
+.entry-action {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #764ba2;
+}
+
+.entry-liuyao .entry-action {
+    color: #0b8a6b;
+}
+
+.home-note {
+    margin-top: 28px;
+    padding: 18px 22px;
+    background: #f8f9fc;
+    border-left: 4px solid #764ba2;
+    border-radius: 18px;
+}
+
+.home-note-title {
+    font-weight: bold;
+    color: #764ba2;
+    margin-bottom: 8px;
+}
+
+.home-note ul {
+    margin: 0;
+    padding-left: 1.3em;
+}
+
+.home-note li {
+    font-size: 0.85rem;
+    color: #666;
+    line-height: 1.9;
+}
+
+@media (max-width: 768px) {
+    .home-hint {
+        font-size: 0.85rem;
+    }
+
+    .entry-card {
+        padding: 20px 18px 16px;
+    }
+
+    .entry-icon {
+        font-size: 36px;
+    }
+
+    .entry-card h2 {
+        font-size: 1.2rem;
+    }
+}
