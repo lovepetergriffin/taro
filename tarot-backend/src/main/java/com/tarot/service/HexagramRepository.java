@@ -209,6 +209,8 @@ public class HexagramRepository {
         return info;
     }
 
+    public static java.util.Set<String> names() { return java.util.Collections.unmodifiableSet(BY_NAME.keySet()); }
+
     public HexagramInfo ofName(String name) {
         return BY_NAME.get(name);
     }

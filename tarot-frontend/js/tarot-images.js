@@ -1,3 +1,5 @@
+// 放入私有牌图后改为 true。个别文件缺失时继续显示内置牌面。
+const USE_PRIVATE_IMAGES = false;
 // 塔罗牌图片映射表 - 完整版
 const TAROT_IMAGES = {
     // ==================== 大阿卡那 (22张) ====================
@@ -191,26 +193,4 @@ function getCardImagePath(imageKey) {
     // 没有图片时返回空字符串，触发文字降级显示
     console.warn('未找到图片:', imageKey);
     return '';
-}
-
-// 预加载单张图片
-function preloadImage(imageKey) {
-    return new Promise((resolve) => {
-        const path = getCardImagePath(imageKey);
-        if (!path) {
-            resolve(false);
-            return;
-        }
-        const img = new Image();
-        img.onload = () => resolve(true);
-        img.onerror = () => resolve(false);
-        img.src = path;
-    });
-}
-
-// 批量预加载
-async function preloadImages(imageKeys) {
-    const promises = imageKeys.map(key => preloadImage(key));
-    const results = await Promise.all(promises);
-    return results.filter(r => r === true).length;
 }

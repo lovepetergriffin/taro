@@ -11,6 +11,8 @@
  * 留空则按下述规则自动判断。
  */
 const API_BASE_URL_OVERRIDE = '';
+// 部署赞赏码后可开启。
+const USE_SPONSOR_IMAGES = false;
 
 const API_BASE_URL = (function resolveApiBaseUrl() {
     if (API_BASE_URL_OVERRIDE) {
@@ -26,7 +28,7 @@ const API_BASE_URL = (function resolveApiBaseUrl() {
     const hostname = location.hostname || '127.0.0.1';
 
     // 后端把前端一起托管：页面与接口同源
-    if (location.port === '8081') {
+    if (/^80[89]\d$/.test(location.port)) {
         return `${protocol}//${location.host}/api`;
     }
 
@@ -123,113 +125,129 @@ function formatMarkdown(text) {
     return out.join('\n');
 }
 
-function showToast(message, type = 'error') {
-    const existing = document.querySelector('.toast-msg');
-    if (existing) existing.remove();
 
-    const toast = document.createElement('div');
-    toast.className = 'toast-msg';
-    toast.style.cssText = `
-        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-        padding: 12px 24px; border-radius: 25px; font-size: 14px; z-index: 9999;
-        animation: fadeIn 0.3s ease-out; max-width: 90%; text-align: center;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-    `;
-    if (type === 'error') {
-        toast.style.background = 'linear-gradient(135deg, #e74c3c, #c0392b)';
-    } else if (type === 'info') {
-        toast.style.background = 'linear-gradient(135deg, #f39c12, #e67e22)';
-    } else if (type === 'success') {
-        toast.style.background = 'linear-gradient(135deg, #00b894, #00cec9)';
-    } else {
-        toast.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
-    }
-    toast.style.color = 'white';
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3500);
+const $ = selector => document.querySelector(selector);
+const icons = {
+    arrow: 'M2 12h19m-7-6 7 6-7 6',
+    guide: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+    settings: 'M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+    spark: 'M10 4Q10 12 2 13Q10 14 10 22Q11 14 18 13Q11 12 10 4ZM19 2v6m-3-3h6',
+    info: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 11v6m0-10v.5',
+    reset: 'M3 10a9 9 0 1 1 2 8M3 4v6h6',
+    close: 'M5 5l14 14M19 5 5 19'
+};
+
+function icon(name) {
+    return `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${icons[name]}"/></svg>`;
 }
 
-/** 统一的 POST JSON 封装，失败时抛出带可读信息的错误 */
-async function postJson(path, body) {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
-    return response.json();
-}
-
-// ==================== API Key 本地记忆 ====================
-
-const API_KEY_STORAGE = 'divination_user_api_key';
-
-function getApiKeyValue() {
-    const input = document.getElementById('userApiKey');
-    return input ? input.value.trim() : '';
-}
-
-/** 回填已保存的 Key，并在变更时写入 localStorage（只存在浏览器本地） */
-function bindApiKeyInput() {
-    const input = document.getElementById('userApiKey');
-    if (!input) return;
-
-    try {
-        const saved = localStorage.getItem(API_KEY_STORAGE);
-        if (saved && !input.value) input.value = saved;
-    } catch (e) {
-        /* 隐私模式下 localStorage 不可用，忽略即可 */
-    }
-
-    const persist = () => {
-        try {
-            const value = input.value.trim();
-            if (value) {
-                localStorage.setItem(API_KEY_STORAGE, value);
-            } else {
-                localStorage.removeItem(API_KEY_STORAGE);
-            }
-        } catch (e) {
-            /* 忽略 */
-        }
+function makeDialog(id, title, body) {
+    const dialog = document.createElement('dialog');
+    dialog.id = id;
+    dialog.setAttribute('aria-labelledby', id + '-title');
+    dialog.innerHTML = `<div class="row"><h2 id="${id}-title">${title}</h2>
+        <button class="close" aria-label="关闭">${icon('close')}</button></div>${body}`;
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+        const rect = dialog.getBoundingClientRect();
+        if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
     };
-    input.addEventListener('change', persist);
-    input.addEventListener('blur', persist);
+    document.body.append(dialog);
+    return dialog;
 }
 
-// ==================== 赞助区域（统一注入，避免多页重复维护） ====================
+$('header').innerHTML = `
+    <a class="brand" href="index.html"><img src="art/mark.svg" alt="" width="42">玄学占卜</a>
+    <nav aria-label="主导航">
+        <a href="index.html" data-link="home">首页</a>
+        <a href="tarot.html" data-link="tarot">塔罗牌占卜</a>
+        <a href="liuyao.html" data-link="liuyao">六爻占卜</a>
+        <a href="history.html" data-link="history">占卜记录</a>
+    </nav>
+    <div class="tools">
+        <button data-open="guide">${icon('guide')}使用指南</button>
+        <button data-open="settings">${icon('settings')}AI 设置</button>
+    </div>`;
+$(`[data-link="${document.body.dataset.page}"]`).setAttribute('aria-current', 'page');
+$('footer').innerHTML = `<span>占卜结果仅供娱乐与自我探索</span><button data-open="support">支持作者</button>`;
+document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
 
-const SPONSOR_HTML = `
-    <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px;">
-        <span style="font-size: 18px;">☕</span>
-        <span style="font-weight: bold; color: #b85c00;">如果这个项目对你有帮助</span>
-        <span style="font-size: 18px;">✨</span>
-    </div>
-    <div style="font-size: 14px; color: #a05a00; margin-bottom: 12px;">
-        欢迎<span style="font-weight: bold; background: #ffecd6; padding: 2px 8px; border-radius: 20px;">请作者喝杯咖啡（0.5元）</span>，支持项目持续优化
-    </div>
-    <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
-        <div style="text-align: center;">
-            <img src="images/sponservx.png" alt="微信赞赏" style="width: 100px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-            <div style="font-size: 11px; color: #888; margin-top: 5px;">微信</div>
-        </div>
-        <div style="text-align: center;">
-            <img src="images/sponserzfb.png" alt="支付宝赞赏" style="width: 100px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-            <div style="font-size: 11px; color: #888; margin-top: 5px;">支付宝</div>
-        </div>
-    </div>
-    <div style="font-size: 10px; color: #bbb; margin-top: 12px;">
-        🤝 自愿支持 · 占卜体验不受影响 · 您的支持是作者的动力
-    </div>
-`;
+makeDialog('guide', '使用指南', `
+    <h3>如何提问</h3>
+    <p>一次只想一件事。可以写下「换工作前，我需要做好哪些准备？」，也可以留空。请勿填写敏感信息。</p>
+    <h3>塔罗牌占卜</h3>
+    <p>第一次可以用全部牌和三牌阵，从左到右看过去、现在和未来。正位和逆位对应不同的关键词，逆位也可以提示你留意阻力。点击牌面可放大。</p>
+    <h3>六爻占卜 · Beta</h3>
+    <p>选择铜钱摇卦、输入两个正整数，或手动录入六爻。问题会帮助系统选取参考用神。排盘从下往上读，初爻在最下方，动爻的阴阳翻转后得到变卦。</p>
+    <h3>解读方式</h3>
+    <p>抽牌和排盘由本站后端完成，基础解读无需密钥。本地解读引用本次牌义或排盘。选择 AI 解读后，本站会将本次结果、问题和相关追问发给 DeepSeek。模型不可用时会显示本地参考。</p>
+    <h3>记录和隐私</h3>
+    <p>问题和结果在本站保留 24 小时，刷新页面可继续。点击「保存记录」后可在当前浏览器回看 30 天。清除浏览器数据会失去访问权限，可提前在记录页删除。</p>`);
 
-function injectSponsor() {
-    document.querySelectorAll('[data-sponsor]').forEach(el => {
-        el.innerHTML = SPONSOR_HTML;
-    });
+const support = makeDialog('support', '支持作者', `
+    <p>喜欢这个项目，可以在 GitHub 上点亮星标，或向作者反馈使用建议。</p>
+    <p id="donate" hidden>也可以自愿请作者喝杯咖啡（0.5 元）。</p>
+    <div class="codes"></div>
+    <p><a href="https://github.com/lovepetergriffin/taro" target="_blank" rel="noopener">在 GitHub 上查看项目 ↗</a></p>`);
+function loadCodes() {
+    for (const [file, name] of [['sponservx', '微信'], ['sponserzfb', '支付宝']]) {
+        const img = new Image();
+        img.alt = name + '赞赏码';
+        img.onload = () => {
+            $('#donate').hidden = false;
+            support.querySelector('.codes').append(img);
+        };
+        img.src = 'images/' + file + '.png';
+    }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    bindApiKeyInput();
-    injectSponsor();
-});
+const storageKey = 'divination_user_api_key';
+let apiKey = '';
+try { apiKey = localStorage.getItem(storageKey) || ''; } catch { /* 隐私模式 */ }
+function updateChannel() {
+    document.dispatchEvent(new Event('channelchange'));
+}
+
+const settings = makeDialog('settings', 'AI 设置', `
+    <p>免费通道开启时，每个 IP 每天可用 5 次，塔罗和六爻共用额度。使用个人密钥时，费用由你的 DeepSeek 账户承担。</p>
+    <form>
+        <label for="userApiKey">DeepSeek API Key <span>选填</span></label>
+        <input id="userApiKey" type="password" autocomplete="off" placeholder="留空使用免费通道">
+        <p>保存后，密钥会记在此浏览器。仅在请求 AI 解读时，密钥会随问题与结果发送到本站后端，用于调用 DeepSeek。</p>
+        <p><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">获取 API Key ↗</a></p>
+        <div class="row"><button type="button" id="clearKey">清空密钥</button><button class="primary">保存设置</button></div>
+    </form>`);
+$('#clearKey').onclick = () => { $('#userApiKey').value = ''; };
+$('#settings form').onsubmit = event => {
+    event.preventDefault();
+    apiKey = $('#userApiKey').value.trim();
+    settings.close();
+    updateChannel();
+    let message = apiKey ? '已保存个人密钥' : '已切换至免费通道';
+    try {
+        if (apiKey) localStorage.setItem(storageKey, apiKey);
+        else localStorage.removeItem(storageKey);
+    } catch { message = '浏览器存储不可用，本次修改仅在当前页面生效'; }
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 2500);
+};
+settings.onclose = () => { $('#userApiKey').value = ''; };
+for (const button of document.querySelectorAll('[data-open]')) {
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.onclick = () => {
+        const dialog = $('#' + button.dataset.open);
+        if (dialog === settings) $('#userApiKey').value = apiKey;
+        if (dialog === support && USE_SPONSOR_IMAGES && !support.dataset.loaded) {
+            support.dataset.loaded = 'true';
+            loadCodes();
+        }
+        dialog.showModal();
+    };
+}

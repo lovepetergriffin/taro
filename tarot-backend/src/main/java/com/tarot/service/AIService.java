@@ -5,12 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tarot.model.Card;
 import org.springframework.stereotype.Service;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import org.springframework.beans.factory.annotation.Value;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -27,8 +25,8 @@ import java.util.function.Supplier;
 @Service
 public class AIService {
 
-    private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
-    private static final String DEEPSEEK_MODEL = "deepseek-chat";
+    @Value("${tarot.model-url}") private String endpoint;
+    @Value("${tarot.model-name}") private String model;
     private static final int CONNECT_TIMEOUT_MS = 15000;
     private static final int READ_TIMEOUT_MS = 90000;
 
@@ -205,72 +203,40 @@ public class AIService {
         message.put("content", prompt);
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", DEEPSEEK_MODEL);
         body.put("messages", Collections.singletonList(message));
         body.put("temperature", 0.7);
         body.put("max_tokens", 1200);
 
-        String jsonBody = MAPPER.writeValueAsString(body);
+        return chat(body,apiKey).path("content").asText();
+    }
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(DEEPSEEK_API_URL).openConnection();
+    public JsonNode chat(Map<String,Object> body, String apiKey) throws Exception {
+        body.put("model", model);
+        HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
+        conn.setInstanceFollowRedirects(false);
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-        conn.setDoOutput(true);
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(READ_TIMEOUT_MS);
-
-        System.out.println("请求 DeepSeek API，提示词长度 " + prompt.length());
-
-        try (OutputStream os = conn.getOutputStream()) {
-            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
-            os.flush();
-        }
-
-        int responseCode = conn.getResponseCode();
-        System.out.println("DeepSeek 响应码: " + responseCode);
-
-        if (responseCode != 200) {
-            StringBuilder errorResponse = new StringBuilder();
-            try (BufferedReader errorReader = new BufferedReader(
-                    new InputStreamReader(conn.getErrorStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = errorReader.readLine()) != null) {
-                    errorResponse.append(line);
-                }
-            }
-            throw new Exception("DeepSeek API 调用失败: " + responseCode + " - " + errorResponse);
-        }
-
-        StringBuilder response = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(
-                new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                response.append(line);
-            }
-        }
-
-        return extractContentFromDeepSeek(response.toString());
-    }
-
-    private String extractContentFromDeepSeek(String response) {
+        conn.setDoOutput(true);
+        byte[] json = MAPPER.writeValueAsBytes(body);
+        conn.setFixedLengthStreamingMode(json.length);
         try {
-            JsonNode node = MAPPER.readTree(response);
-            String content = node.path("choices").path(0).path("message").path("content").asText();
-
-            if (content == null || content.isEmpty()) {
-                System.err.println("AI 返回内容为空");
-                return "AI 返回内容为空，请稍后重试";
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(json);
             }
-
-            System.out.println("解析成功，内容长度: " + content.length());
-            return content;
-
-        } catch (Exception e) {
-            System.err.println("解析响应失败: " + response);
-            e.printStackTrace();
-            return "AI 服务响应解析异常: " + e.getMessage();
+            int status = conn.getResponseCode();
+            if (status != 200) throw new java.io.IOException("模型请求失败 " + status);
+            try (java.io.InputStream input = conn.getInputStream()) {
+                JsonNode reply = MAPPER.readTree(input).at("/choices/0/message");
+                if (reply.path("content").asText("").isBlank() && !reply.hasNonNull("tool_calls")) {
+                    throw new java.io.IOException("模型未返回内容");
+                }
+                return reply;
+            }
+        } finally {
+            conn.disconnect();
         }
     }
 

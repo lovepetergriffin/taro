@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 28" fill="#edca87">
+<defs>
+ <linearGradient id="fade"><stop stop-color="#e7be72" stop-opacity="0"/><stop offset="1" stop-color="#e7be72"/></linearGradient>
+ <g id="left"><path d="M0 13.6H55v.8H0z" fill="url(#fade)"/><path d="M54 14l5-2 5 2-5 2zM83 8a6.5 6.5 0 1 0 0 12 8 8 0 0 1 0-12M101 6a8 8 0 0 0 0 16z"/></g>
+</defs>
+<use href="#left"/><use href="#left" transform="translate(240) scale(-1 1)"/>
+<circle cx="120" cy="14" r="8.8"/><circle cx="120" cy="14" r="11.7" fill="none" stroke="#edca87" stroke-width=".7"/>
+</svg>

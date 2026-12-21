@@ -1,7 +1,9 @@
 # 玄学占卜平台（塔罗 + 六爻）
 
-首页提供两个入口：**塔罗牌占卜**（原有功能）与 **六爻占卜**（新做，标 Beta）。
-两者共用同一套 DeepSeek 解读通道，排盘/抽牌都在后端完成，AI 只负责生成解读文字。
+首页提供**塔罗牌占卜**与**六爻占卜（Beta）**两个入口，桌面与手机均可使用。
+抽牌、排盘和基础解读可以离线使用。结果页支持原牌或原卦追问、引用依据、保存和删除。可选用 DeepSeek，默认启动无需密钥和外部数据库。
+
+从 [Agent 开发指南](READINGS.md#agent-开发指南) 查看本地知识检索、工具调用、对话记忆和回答校验。运行配置、接口和单实例部署见[解读与任务处理](READINGS.md)。
 
 ```
 tarot-backend/    Spring Boot 2.7 + Java 11，端口 8081
@@ -90,9 +92,9 @@ mvn spring-boot:run
    | 优先级 | 来源 | 用途 |
    | --- | --- | --- |
    | 1（高） | 环境变量 `PLATFORM_API_KEY` | **部署到服务器时用这个**，Key 不落盘到代码里 |
-   | 2（低） | `application.properties` 里的 `platform.api-key` | 本地实训 / 演示的默认值，起服务即用 |
+   | 2（低） | `application.properties` 里的 `platform.api-key` | 可选，本仓库默认留空 |
 
-   本地直接 `mvn spring-boot:run` 就会用配置文件里那个 Key；上线时改成环境变量注入即可覆盖：
+   需要启用免费通道时，建议通过环境变量配置平台密钥。
 
    ```bash
    # Linux / macOS
@@ -102,23 +104,21 @@ mvn spring-boot:run
    $env:PLATFORM_API_KEY="sk-上线用的key"; mvn spring-boot:run
    ```
 
-   两边都为空时，免费通道关闭，页面会提示「服务器未配置平台 Key」并引导访客填自己的 Key。
+   两边都为空时，免费通道关闭，页面提供本地解读，并提示可以配置个人密钥。
 
    ⚠️ **注意**：**本仓库的 `application.properties` 没有填默认 Key**（`platform.api-key` 留空），`PLATFORM_API_KEY` 环境变量是免费通道唯一的 Key 来源；不设置的话只能由访客填写自己的 Key。
    - 不要把真实 Key 提交到公开仓库；在 DeepSeek 控制台给 Key 设好额度上限。
-   - 额度是**按 IP** 记的，并且存在内存里：**重启服务就重置**，多实例部署也不会共享计数。
-   - 部署到 Nginx 后面时，务必让 Nginx 转发 `X-Forwarded-For`，否则所有访客会被算成同一个 IP、
-     共用 5 次额度（代码已优先读这个头）。
+   - 数据库按 IP 和上海日期累计免费请求。服务重启后仍保留计数。代理部署请参考下方说明。
 
-2. **访客自填 Key**：在页面上填写自己的 DeepSeek API Key，**不限次数**。
-   Key 存在浏览器 `localStorage`，不会上传服务器；换浏览器需要重填。
+2. **访客自填 Key**。在「AI 设置」中保存个人密钥，使用个人账户额度。浏览器会将它保存在 `localStorage` 中。点击「AI 解读」时，浏览器会将个人密钥和追问发给本站后端。后端结合原始结果、问题和相关对话请求 DeepSeek。点击「清空密钥」并保存即可恢复免费通道。
 
-> 后端拿不到 Key 或调用 DeepSeek 失败时，会**自动降级**为本地排盘/牌面文字解读，
-> 保证页面始终有内容可看，而不是只报一个错。
+抽牌、排盘和基础解读无需密钥。未配置平台密钥且未填写个人密钥时，页面可使用本地解读。已提供密钥但 DeepSeek 调用失败时，原后端可能返回本地参考内容。
 
 ---
 
 ## 三、接口清单
+
+页面使用 [异步会话接口](READINGS.md) 管理原始结果和多轮追问。以下三个兼容接口继续支持旧客户端。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ mvn spring-boot:run
      这样前后端同源，`js/common.js` 不需要改任何东西（会自动走同源 `/api`）。
      此时可以把 `application.properties` 里 `file:../tarot-frontend/` 那一项删掉。
 4. 记得给 `RateLimitService` 的免费额度配上真实客户端 IP：
-   如果前面挂了 Nginx，要确保转发 `X-Forwarded-For`，否则所有用户会被算成同一个 IP 共用 5 次。
+   默认使用请求的远端地址。使用反向代理时，只允许可信代理连接后端，由代理重写客户端地址头，并通过受信任的代理配置让 Tomcat 获得真实远端地址。
 
 ---
 
@@ -224,43 +224,12 @@ mvn spring-boot:run
 
 ### 前端
 
-- `index.html` — 改为首页，两个入口卡片 + 说明
-- `tarot.html` — 原塔罗页（从原 `index.html` 迁来），加了返回首页的导航
-- `liuyao.html` + `js/liuyao.js` + `css/liuyao.css` — 六爻页（完整可用，标 Beta）
-- `css/home.css` — 首页样式
-- `js/common.js` — 新增：接口地址自适应、Markdown 渲染、Toast、API Key 本地记忆、赞助区注入
-- `js/script.js` — 去掉与 `common.js` 重复的工具函数；接口地址改为自适应；
-  修正重置牌库的选择器
-- `js/tarot-images.js` — 图片路径改为相对路径
-- **图片资源目录与文件名改为纯 ASCII**（见下）
+`tarot-frontend/` 使用原生 HTML、CSS 和 JavaScript，无需构建。首页、塔罗页和六爻页沿用原路径。导航、使用指南、AI 设置和解读请求由 `js/common.js` 统一处理。抽牌和排盘结果分别由 `js/script.js`、`js/liuyao.js` 渲染。
 
-### 关于图片路径的改动（重要）
+- 默认使用本地 SVG 牌面，点击牌面可以放大。自有图片按 `js/tarot-images.js` 的相对路径放入 `tarot-frontend/images/`，将该脚本的 `USE_PRIVATE_IMAGES` 设为 `true` 即可启用。缺图时保留内置牌面。
+- 「支持作者」默认链接到 GitHub。若要展示赞赏码，请将 `sponservx.png` 和 `sponserzfb.png` 放进 `images/`，将 `js/common.js` 中的 `USE_SPONSOR_IMAGES` 设为 `true`。
+- 两张公共插画位于 `tarot-frontend/art/`。详见[素材说明](ART.md)。私有图片仍由 Git 忽略。
 
-原来 156 张塔罗牌图片放在 `images/major/正位/0-愚人.png` 这类**中文目录/文件名**下，
-实测由 Spring Boot / Tomcat 托管时**全部 404**（非 ASCII 路径的静态资源解析不可靠），
-塔罗页会因此静默降级成文字卡片。
+### 浏览器回归测试
 
-现已重命名为纯 ASCII，并让文件名与后端返回的 `imageKey` 一一对应，例如：
-
-```
-images/major/upright/fool_upright.png
-images/minor/cups/reversed/cup_01_reversed.png
-images/back/back.webp            （原 images/卡背/卡背-1.webp）
-```
-
-`js/tarot-images.js` 的 156 条映射已同步重建，图片文件一个没少（159 → 159）。
-这样无论用 Spring、Nginx、CDN 还是 `file://` 打开，路径都不会再出问题。
----
-
-### 关于图片文件（仓库里没有）
-
-本仓库**不含**塔罗牌图片（本地 `tarot-frontend/images/` 共 159 个文件、约 413 MB；`.gitignore` 里排除了 `*.png / *.jpg / *.webp`，原版仓库也只放了 `temp.txt` 占位）。
-没有图片时前端会**自动降级为文字卡片**，功能不受影响。
-
-要显示牌面，把图片按 `js/tarot-images.js` 里的路径放进 `tarot-frontend/images/`，例如：
-
-```
-images/major/upright/fool_upright.png
-images/minor/cups/reversed/cup_01_reversed.png
-images/back/back.webp
-```
+先按前文启动本机后端。在装有 Playwright 和对应 Chromium 的环境里，从仓库根目录执行 `node tests/frontend.cjs`。测试使用真实的抽牌与排盘接口，拦截 AI 请求并返回测试数据，无需真实密钥。覆盖 1440、390 和 320 像素宽度，包括全部预设牌阵、三套牌库、三种起卦方式、密钥设置、连续追问、刷新恢复、保存、删除、服务错误和重置。

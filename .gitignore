@@ -51,3 +51,10 @@ application-prod.properties
 *.webp
 *.jpeg
 !.gitkeep
+
+# 公开的界面插画
+!tarot-frontend/art/night.webp
+!tarot-frontend/art/oracles.webp
+
+# Local reading history and quota
+.tarot-data/

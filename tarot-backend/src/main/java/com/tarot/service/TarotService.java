@@ -120,6 +120,8 @@ public class TarotService {
         }
     }
     
+    public static Set<String> names() { return Collections.unmodifiableSet(MEANINGS.keySet()); }
+
     private String getCardMeaning(String cardName, boolean upright) {
         String[] meanings = MEANINGS.getOrDefault(cardName, 
             new String[]{"积极发展、新的机遇", "挑战、需要反思"});

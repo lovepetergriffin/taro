@@ -1,55 +1,37 @@
 package com.tarot.service;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import javax.annotation.PostConstruct;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Service
 public class RateLimitService {
-    
-    // 存储 IP -> 当日调用次数
-    private final ConcurrentHashMap<String, Integer> callCount = new ConcurrentHashMap<>();
-    
-    @PostConstruct
-    public void init() {
-        // 每天凌晨 0 点重置计数
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        
-        long now = System.currentTimeMillis();
-        long midnight = getNextMidnight(now);
-        long initialDelay = midnight - now;
-        
-        scheduler.scheduleAtFixedRate(() -> {
-            callCount.clear();
-            System.out.println("⏰ 每日免费次数已重置");
-        }, initialDelay, 24 * 60 * 60 * 1000, TimeUnit.MILLISECONDS);
+    static final int LIMIT = 5;
+    private final JdbcTemplate db;
+
+    public RateLimitService(JdbcTemplate db) {
+        this.db = db;
     }
-    
-    private long getNextMidnight(long now) {
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.setTimeInMillis(now);
-        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
-        cal.set(java.util.Calendar.MINUTE, 0);
-        cal.set(java.util.Calendar.SECOND, 0);
-        cal.set(java.util.Calendar.MILLISECOND, 0);
-        cal.add(java.util.Calendar.DAY_OF_MONTH, 1);
-        return cal.getTimeInMillis();
+
+    static LocalDate today() {
+        return LocalDate.now(ZoneId.of("Asia/Shanghai"));
     }
-    
-    public synchronized boolean tryUse(String clientId) {
-        int count = callCount.getOrDefault(clientId, 0);
-        if (count >= 5) {
-            return false;
-        }
-        callCount.put(clientId, count + 1);
-        return true;
+
+    // 与创建任务共用事务。并发请求时由数据库对同一计数行做条件更新。
+    @Transactional
+    public boolean tryUse(String clientId) {
+        LocalDate day = today();
+        db.update("INSERT INTO daily_usage(client_id,usage_day,used) VALUES(?,?,0) ON CONFLICT DO NOTHING",
+                clientId, day);
+        return db.update("UPDATE daily_usage SET used=used+1 WHERE client_id=? AND usage_day=? AND used<?",
+                clientId, day, LIMIT) == 1;
     }
-    
+
     public int getRemaining(String clientId) {
-        int used = callCount.getOrDefault(clientId, 0);
-        return Math.max(0, 5 - used);
+        return LIMIT - db.queryForObject("SELECT COALESCE(MAX(used),0) FROM daily_usage WHERE client_id=? AND usage_day=?",
+                Integer.class, clientId, today());
     }
 }

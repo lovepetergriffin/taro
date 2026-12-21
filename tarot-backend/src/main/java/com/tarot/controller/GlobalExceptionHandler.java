@@ -23,7 +23,6 @@ public class GlobalExceptionHandler {
         Map<String, Object> response = new HashMap<>();
         response.put("success", false);
         response.put("message", "服务内部错误，请稍后重试");
-        response.put("error", e.getMessage());  // 开发环境保留，方便调试
         return response;
     }
 }

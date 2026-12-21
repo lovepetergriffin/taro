@@ -1,106 +1,89 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🔮 塔罗牌占卜 | 心灵指引</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>塔罗牌占卜 · 玄学占卜</title>
+  <link rel="icon" href="art/mark.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tarot.css">
+  <script defer src="js/common.js"></script>
+  <script defer src="js/reading.js"></script>
+  <script defer src="js/tarot-images.js"></script>
+  <script defer src="js/vendor/gsap.min.js"></script>
+  <script defer src="js/script.js"></script>
 </head>
-<body>
-    <div class="container">
-        <nav class="page-nav">
-            <a href="index.html" class="nav-back">← 返回首页</a>
-            <span class="nav-title">🔮 塔罗牌占卜</span>
-        </nav>
-
-        <header>
-            <h1>🔮 塔罗牌占卜 🔮</h1>
-            <p class="subtitle">倾听内心的声音，探寻命运的指引</p>
-        </header>
-
-        <div class="question-section">
-            <label for="question">📝 你的问题（选填）：</label>
-            <input type="text" id="question" placeholder="例如：我的感情运势如何？" maxlength="100">
+<body data-page="tarot">
+  <header></header>
+  <main>
+    <form id="setup" class="panel">
+      <div class="art tarot" aria-hidden="true"></div>
+      <h1>塔罗牌占卜</h1>
+      <label for="question">你想问什么？<span>选填</span></label>
+      <div class="question">
+        <input id="question" maxlength="100" autocomplete="off" placeholder="这段关系里，我需要留意什么？">
+        <output for="question">0 / 100</output>
+      </div>
+      <div id="suggestion" hidden></div>
+      <fieldset>
+        <legend>选择牌库</legend>
+        <div class="options">
+          <label><input type="radio" name="deckType" value="3" checked>全部牌<span>78 张</span></label>
+          <label><input type="radio" name="deckType" value="1">大阿卡那<span>22 张</span></label>
+          <label><input type="radio" name="deckType" value="2">小阿卡那<span>56 张</span></label>
         </div>
-
-        <!-- API Key 输入框（始终可见） -->
-        <div class="question-section">
-            <label for="userApiKey">🔑 DeepSeek API Key：</label>
-            <input type="password" id="userApiKey" placeholder="sk-..." style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 15px; font-size: 1rem;">
-            <p style="font-size: 12px; color: #999; margin-top: 5px;">
-                留空则使用免费通道（每天 5 次）；Key 只保存在你的浏览器本地。
-                获取 API Key：<a href="https://platform.deepseek.com/api_keys" target="_blank" style="color: #764ba2;">https://platform.deepseek.com/api_keys</a>
-            </p>
+      </fieldset>
+      <label for="drawCountSelect">选择牌阵</label>
+      <div class="row">
+        <select id="drawCountSelect">
+          <option value="1">单牌阵 · 1 张</option>
+          <option value="3" selected>三牌阵 · 3 张</option>
+          <option value="5">十字阵 · 5 张</option>
+          <option value="7">七脉轮阵 · 7 张</option>
+          <option value="10">凯尔特十字 · 10 张</option>
+          <option value="custom">自定义张数</option>
+        </select>
+        <input id="customDrawCount" aria-label="抽牌张数" type="number" inputmode="numeric" min="1" max="78" required value="3" disabled hidden>
+      </div>
+      <p class="hint" role="status"></p>
+      <button class="primary" type="submit" id="drawBtn">开始抽牌 <i data-icon="arrow"></i></button>
+      <p class="privacy">问题和结果在本站暂存 24 小时，可随时删除</p>
+      <p role="alert"></p>
+    </form>
+    <section id="result" hidden>
+      <img src="art/moons.svg" alt="" width="200">
+      <h1 tabindex="-1"></h1>
+      <p id="meta"></p>
+      <div id="details"></div>
+      <article class="panel summary">
+        <div class="row">
+          <h2><i data-icon="spark"></i>基础解读</h2>
+          <div id="balance"></div>
         </div>
-
-        <div class="options-section">
-            <div class="option-group">
-                <label>📚 选择牌库：</label>
-                <div class="radio-group">
-                    <label><input type="radio" name="deckType" value="1"> 🃏 大阿卡那 (22张)</label>
-                    <label><input type="radio" name="deckType" value="2"> 🃎 小阿卡那 (56张)</label>
-                    <label><input type="radio" name="deckType" value="3" checked> 🃟 全部牌 (78张)</label>
-                </div>
-            </div>
-
-            <div class="option-group">
-                <label>🎴 抽取数量：</label>
-                <div class="draw-count-wrapper">
-                    <select id="drawCountSelect">
-                        <option value="1">1张 - 单牌阵</option>
-                        <option value="3" selected>3张 - 三牌阵（过去-现在-未来）</option>
-                        <option value="5">5张 - 十字阵</option>
-                        <option value="7">7张 - 七脉轮阵</option>
-                        <option value="10">10张 - 凯尔特十字</option>
-                        <option value="custom">✨ 自定义（手动输入）</option>
-                    </select>
-                    <input type="number" id="customDrawCount" min="1" max="78" value="3" placeholder="1-78">
-                </div>
-                <div id="countWarning" style="display: none; color: #d63031; font-size: 12px; margin-top: 5px;"></div>
-            </div>
+        <div id="reading"></div>
+      </article>
+      <article class="panel analysis">
+        <div class="row"><h2><i data-icon="spark"></i>继续解读</h2><button data-open="settings">AI 设置</button></div>
+        <div id="response"></div>
+        <p id="job" role="status"></p>
+        <form id="follow">
+          <label for="followup">想进一步了解什么？<span>选填</span></label>
+          <input id="followup" autocomplete="off" maxlength="300" placeholder="留空解读原问题，追问沿用本次结果">
+          <p id="channel" class="hint"></p>
+          <div class="row">
+            <button id="local" type="submit" value="local">本地解读</button>
+            <button id="analyze" class="primary" type="submit" value="ai">AI 解读</button>
+          </div>
+        </form>
+      </article>
+      <div class="actions">
+        <div class="record-tools">
+          <button id="save">保存记录</button><button id="delete">删除</button>
         </div>
-
-        <button id="drawBtn" class="draw-btn">
-            <span class="btn-text">✨ 开始抽牌 ✨</span>
-        </button>
-
-        <div id="loading" class="loading hidden">
-            <div class="spinner"></div>
-            <p>洗牌中，请稍候...</p>
-        </div>
-
-        <div id="result" class="result hidden">
-            <div class="question-display" id="questionDisplay"></div>
-            <div class="cards-container" id="cardsContainer"></div>
-
-            <div class="ai-option-section" id="aiOptionSection">
-                <div class="ai-toggle">
-                    <label class="switch">
-                        <input type="checkbox" id="aiAnalysisToggle">
-                        <span class="slider"></span>
-                    </label>
-                    <span class="ai-label">
-                        🤖 启用AI智能分析
-                        <span class="ai-desc">（AI将根据牌面和您的问题生成个性化解读）</span>
-                    </span>
-                </div>
-            </div>
-
-            <div class="reading" id="reading">
-                <h3>🔮 基础解读</h3>
-                <div class="reading-content" id="readingContent"></div>
-            </div>
-
-            <button id="resetBtn" class="reset-btn">🔄 重新占卜</button>
-        </div>
-
-        <!-- 赞助区域（内容由 common.js 注入） -->
-        <div class="sponsor-section" data-sponsor
-             style="text-align: center; margin-top: 25px; padding: 15px 20px; background: linear-gradient(135deg, #fef5e7, #f9f0e6); border-radius: 20px; border: 1px solid #f0d8b0;"></div>
-    </div>
-
-    <script src="js/common.js"></script>
-    <script src="js/tarot-images.js"></script>
-    <script src="js/script.js"></script>
+        <button id="resetBtn"><i data-icon="reset"></i>重新抽牌</button>
+      </div>
+    </section>
+  </main>
+  <footer></footer>
 </body>
 </html>

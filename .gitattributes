@@ -2,3 +2,6 @@
 *.sh  text eol=lf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
+# Preserve the existing CRLF in backend sources.
+*.java whitespace=cr-at-eol
+*.xml whitespace=cr-at-eol

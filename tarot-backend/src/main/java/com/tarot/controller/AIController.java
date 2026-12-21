@@ -74,7 +74,7 @@ public class AIController {
 
         // 2) 决定使用哪个 Key：用户自带 Key 不限次数，否则走平台 Key 并占用每日免费额度
         boolean freeMode = userApiKey == null || userApiKey.trim().isEmpty();
-        String clientId = getClientId(httpRequest);
+        String clientId = httpRequest.getRemoteAddr();
         String apiKey = userApiKey;
 
         if (freeMode) {
@@ -150,13 +150,5 @@ public class AIController {
         response.put("success", false);
         response.put("message", message);
         return response;
-    }
-
-    private String getClientId(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        return ip;
     }
 }

@@ -1,140 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>☯ 六爻占卜 | 心灵指引</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/liuyao.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>六爻占卜 · 玄学占卜</title>
+  <link rel="icon" href="art/mark.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/liuyao.css">
+  <script defer src="js/common.js"></script>
+  <script defer src="js/reading.js"></script>
+  <script defer src="js/liuyao.js"></script>
 </head>
-<body>
-    <div class="container">
-        <nav class="page-nav">
-            <a href="index.html" class="nav-back">← 返回首页</a>
-            <span class="nav-title">☯ 六爻占卜 <span class="badge-beta">Beta</span></span>
-        </nav>
-
-        <header>
-            <h1>☯ 六爻占卜 ☯</h1>
-            <p class="subtitle">以铜钱或数字起卦，纳甲装卦，观动变而断吉凶</p>
-        </header>
-
-        <div class="question-section">
-            <label for="question">📝 你所问之事（建议填写，用于取用神）：</label>
-            <input type="text" id="question" placeholder="例如：今年换工作是否顺利？" maxlength="100">
+<body data-page="liuyao">
+  <header></header>
+  <main>
+    <form id="setup" class="panel">
+      <div class="art liuyao" aria-hidden="true"></div>
+      <h1>六爻占卜<small>Beta</small></h1>
+      <label for="question">你想问什么？<span>选填</span></label>
+      <div class="question">
+        <input id="question" maxlength="100" autocomplete="off" placeholder="近期换工作是否顺利？">
+        <output for="question">0 / 100</output>
+      </div>
+      <div id="suggestion" hidden></div>
+      <fieldset>
+        <legend>起卦方式</legend>
+        <div class="options">
+          <label><input type="radio" name="method" value="coin" checked>铜钱摇卦</label>
+          <label><input type="radio" name="method" value="number">数字起卦</label>
+          <label><input type="radio" name="method" value="manual">手动指定</label>
         </div>
-
-        <div class="question-section">
-            <label for="userApiKey">🔑 DeepSeek API Key：</label>
-            <input type="password" id="userApiKey" placeholder="sk-..."
-                   style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 15px; font-size: 1rem;">
-            <p style="font-size: 12px; color: #999; margin-top: 5px;">
-                留空则使用免费通道（每天 5 次，与塔罗共用）；Key 只保存在你的浏览器本地。
-                获取 API Key：<a href="https://platform.deepseek.com/api_keys" target="_blank" style="color: #764ba2;">https://platform.deepseek.com/api_keys</a>
-            </p>
+      </fieldset>
+      <div id="coinPanel" class="coins" aria-hidden="true"><i></i><i></i><i></i></div>
+      <fieldset id="numberPanel" hidden disabled>
+        <legend>输入两个正整数</legend>
+        <div class="row">
+          <label>上卦<input type="number" id="numberA" required min="1" max="2147483647" inputmode="numeric" value="17"></label>
+          <label>下卦<input type="number" id="numberB" required min="1" max="2147483647" inputmode="numeric" value="29"></label>
         </div>
-
-        <div class="options-section">
-            <div class="option-group">
-                <label>🎲 起卦方式：</label>
-                <div class="radio-group">
-                    <label><input type="radio" name="method" value="coin" checked> 🪙 铜钱摇卦</label>
-                    <label><input type="radio" name="method" value="number"> 🔢 数字起卦</label>
-                    <label><input type="radio" name="method" value="manual"> ✍️ 手动指定六爻</label>
-                </div>
-                <p class="method-desc" id="methodDesc"></p>
-            </div>
-        </div>
-
-        <!-- 数字起卦 -->
-        <div class="option-group extra-panel hidden" id="numberPanel">
-            <label>🔢 报两个数字（心里默念所问之事，随口说两个数）：</label>
-            <div class="number-inputs">
-                <div class="number-field">
-                    <span>第一个数（定上卦）</span>
-                    <input type="number" id="numberA" min="1" value="17">
-                </div>
-                <div class="number-field">
-                    <span>第二个数（定下卦）</span>
-                    <input type="number" id="numberB" min="1" value="29">
-                </div>
-            </div>
-            <p class="method-desc">先天八卦数取卦，两数之和除以 6 定动爻；余数 0 作坤卦 / 上爻论。</p>
-        </div>
-
-        <!-- 手动指定 -->
-        <div class="option-group extra-panel hidden" id="manualPanel">
-            <label>✍️ 按你摇出的结果逐爻填写（自上爻至初爻）：</label>
-            <div class="manual-rows" id="manualRows"></div>
-            <p class="method-desc">老阳、老阴为动爻；没有动爻即为静卦。</p>
-        </div>
-
-        <button id="divinateBtn" class="draw-btn">
-            <span class="btn-text">☯ 开始起卦 ☯</span>
-        </button>
-
-        <div id="loading" class="loading hidden">
-            <div class="spinner"></div>
-            <p>正在起卦装卦，请稍候...</p>
-        </div>
-
-        <div id="result" class="result hidden">
-            <div class="question-display" id="questionDisplay"></div>
-
-            <div class="liuyao-meta" id="liuyaoMeta"></div>
-
-            <div class="hexagram-panel">
-                <div class="hexagram-head">
-                    <div class="hex-name-block">
-                        <span class="hex-role">本卦</span>
-                        <span class="hex-name" id="originalName">—</span>
-                        <span class="hex-sub" id="originalSub"></span>
-                    </div>
-                    <div class="hex-arrow">⇒</div>
-                    <div class="hex-name-block">
-                        <span class="hex-role">变卦</span>
-                        <span class="hex-name" id="changedName">—</span>
-                        <span class="hex-sub" id="changedSub"></span>
-                    </div>
-                </div>
-                <div class="hex-table" id="hexTable"></div>
-            </div>
-
-            <div class="yongshen-box">
-                <span class="yongshen-label">参考用神</span>
-                <span class="yongshen-value" id="yongShenValue">—</span>
-                <span class="yongshen-reason" id="yongShenReason"></span>
-            </div>
-
-            <div class="calc-note" id="calcNote"></div>
-
-            <div class="ai-option-section" id="aiOptionSection">
-                <div class="ai-toggle">
-                    <label class="switch">
-                        <input type="checkbox" id="aiAnalysisToggle">
-                        <span class="slider"></span>
-                    </label>
-                    <span class="ai-label">
-                        🤖 启用AI智能分析
-                        <span class="ai-desc">（AI 将结合用神旺衰、动变生克给出吉凶判断）</span>
-                    </span>
-                </div>
-            </div>
-
-            <div class="reading" id="reading">
-                <h3>☯ 基础信息</h3>
-                <div class="reading-content" id="readingContent"></div>
-            </div>
-
-            <button id="resetBtn" class="reset-btn">🔄 重新起卦</button>
-        </div>
-
-        <!-- 赞助区域（内容由 common.js 注入） -->
-        <div class="sponsor-section" data-sponsor
-             style="text-align: center; margin-top: 25px; padding: 15px 20px; background: linear-gradient(135deg, #fef5e7, #f9f0e6); border-radius: 20px; border: 1px solid #f0d8b0;"></div>
-    </div>
-
-    <script src="js/common.js"></script>
-    <script src="js/liuyao.js"></script>
+      </fieldset>
+      <div id="manualPanel" hidden></div>
+      <p class="hint" role="status"></p>
+      <button class="primary" type="submit" id="divinateBtn">开始起卦 <i data-icon="arrow"></i></button>
+      <p class="privacy">问题和结果在本站暂存 24 小时，可随时删除</p>
+      <p role="alert"></p>
+    </form>
+    <section id="result" hidden>
+      <img src="art/moons.svg" alt="" width="200">
+      <h1 tabindex="-1"></h1>
+      <p id="meta"></p>
+      <div class="record-tools">
+        <button id="save">保存记录</button><button id="delete">删除</button>
+      </div>
+      <div id="details"></div>
+      <article class="panel summary">
+        <h2>基础解读</h2>
+        <div id="reading"></div>
+      </article>
+      <article class="panel analysis">
+        <div class="row"><h2><i data-icon="spark"></i>继续解读</h2><button data-open="settings">AI 设置</button></div>
+        <div id="response"></div>
+        <p id="job" role="status"></p>
+        <form id="follow">
+          <label for="followup">想进一步了解什么？<span>选填</span></label>
+          <input id="followup" autocomplete="off" maxlength="300" placeholder="留空解读原问题，追问沿用本次结果">
+          <p id="channel" class="hint"></p>
+          <div class="row">
+            <button id="local" type="submit" value="local">本地解读</button>
+            <button id="analyze" class="primary" type="submit" value="ai">AI 解读</button>
+          </div>
+        </form>
+      </article>
+      <button id="resetBtn"><i data-icon="reset"></i>重新起卦</button>
+    </section>
+  </main>
+  <footer></footer>
 </body>
 </html>

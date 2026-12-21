@@ -121,7 +121,7 @@ public class LiuyaoService {
         }
 
         // 余数 0 作上爻（第六爻）论
-        int remainder = (numberA + numberB) % 6;
+        int remainder = (int) (((long) numberA + numberB) % 6);
         moving[(remainder + 5) % 6] = true;
     }
 
@@ -235,7 +235,7 @@ public class LiuyaoService {
         result.setLines(lineResults);
         result.setMovingLines(movingPositions);
 
-        String[] yongShen = pickYongShen(question);
+        String[] yongShen = pickYongShen(question,hasMoving);
         result.setYongShen(yongShen[0]);
         result.setYongShenReason(yongShen[1]);
         result.setNote(ganZhiService.note()
@@ -257,9 +257,10 @@ public class LiuyaoService {
     /**
      * 依据所问之事的常用取用习惯给出参考用神。
      */
-    private String[] pickYongShen(String question) {
+    private String[] pickYongShen(String question, boolean hasMoving) {
+        String context = hasMoving ? "兼看动爻与卦象整体" : "结合本卦整体理解";
         if (question == null || question.trim().isEmpty()) {
-            return new String[]{"世爻", "未填所问之事，以世爻为我，兼看动爻与卦象整体"};
+            return new String[]{"世爻", "未填所问之事，以世爻为我，" + context};
         }
         if (containsAny(question, "财", "钱", "工资", "收入", "生意", "投资", "股票", "回款", "利润", "奖金", "订单", "收益")) {
             return new String[]{"妻财", "所问涉及钱财、生意、收益，以妻财为用神"};
@@ -282,7 +283,7 @@ public class LiuyaoService {
         if (containsAny(question, "自己", "本人", "身体", "出行", "运气", "运势", "平安")) {
             return new String[]{"世爻", "所问关乎自身，以世爻为用神"};
         }
-        return new String[]{"世爻", "未能明确归类，以世爻为用神，兼看卦中动爻"};
+        return new String[]{"世爻", "未能明确归类，以世爻为用神，" + context};
     }
 
     private boolean containsAny(String text, String... keywords) {
